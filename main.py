@@ -1,6 +1,8 @@
 import logging
 import os
+import sys
 from datetime import datetime
+from pathlib import Path
 
 import aiosqlite
 from telegram import BotCommand
@@ -11,7 +13,9 @@ from telegram.ext import (
     filters,
 )
 
-from src import db, handlers
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from src import db, handlers  # noqa: E402
 
 
 async def scheduler_tick(context):
@@ -58,6 +62,8 @@ async def _post_init(application):
         BotCommand("pidorjoin", "join"),
         BotCommand("pidorleave", "leave"),
         BotCommand("lang", "language"),
+        BotCommand("force", "все боты пишут мяу"),
+        BotCommand("stats", "статистика бота"),
     ])
 
 

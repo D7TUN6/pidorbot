@@ -7,6 +7,8 @@ from telegram.ext import ContextTypes
 
 from src import db, i18n
 
+from botcommon import FORCE_REPLY, stats_message
+
 BOT_USERNAME = ""
 
 
@@ -159,7 +161,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     db_conn = context.bot_data.get("db")
 
     reply = None
-    if clean_text == "/start":
+    first_word = clean_text.split()[0].lower() if clean_text.split() else ""
+    if first_word == "/force":
+        reply = Reply.new(FORCE_REPLY)
+    elif first_word == "/stats":
+        reply = Reply.new(stats_message("pidorbot"))
+    elif clean_text == "/start":
         reply = await handle_start(db_conn, chat_id)
     elif clean_text == "/help":
         lang = await db.get_lang(db_conn, chat_id)
@@ -210,6 +217,10 @@ async def handle_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def send_scheduled(context: ContextTypes.DEFAULT_TYPE, key):
     db_conn = context.bot_data.get("db")
+    today = datetime.now().strftime("%Y-%m-%d")
+    if not await db.claim_scheduled_send(db_conn, today, key):
+        logging.info(f"scheduled message '{key}' already sent for {today}")
+        return
     chats = await db.get_all_chats(db_conn)
     bot = context.bot
     for chat_id in chats:

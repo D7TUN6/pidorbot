@@ -36,7 +36,23 @@ async def init_schema(db_path):
                 selected_at TEXT NOT NULL
             )
         """)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS scheduled_sent (
+                date TEXT NOT NULL,
+                key TEXT NOT NULL,
+                PRIMARY KEY (date, key)
+            )
+        """)
         await db.commit()
+
+
+async def claim_scheduled_send(db, date, key):
+    cursor = await db.execute(
+        "INSERT OR IGNORE INTO scheduled_sent (date, key) VALUES (?, ?)",
+        (date, key)
+    )
+    await db.commit()
+    return cursor.rowcount > 0
 
 
 async def join(db, chat_id, user_id, username):
